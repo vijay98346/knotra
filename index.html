@@ -256,6 +256,23 @@
     .foot-grid{grid-template-columns:1fr}
   }
 </style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1149148434427628');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1149148434427628&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 </head>
 <body>
 
@@ -596,7 +613,7 @@ function render(){
 }
 
 /* ---------- cart ---------- */
-function add(id,size){
+function add(id,size){ try{ const _p=PRODUCTS.find(x=>x.id===id); fbq("track","AddToCart",{content_name:_p.name,value:_p.price,currency:"INR"}); }catch(e){}
   size = size || "M";
   const p = PRODUCTS.find(x=>x.id===id);
   const row = cart.find(x=>x.id===id && x.size===size);
@@ -712,7 +729,7 @@ function pdAdd(buy){
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closePD(); });
 
 /* ---------- checkout page ---------- */
-function openCO(){ renderCO(); $("#co").classList.add("show"); $("#co").scrollTop = 0; document.body.style.overflow = "hidden"; }
+function openCO(){ try{ fbq("track","InitiateCheckout",{value:cartTotal(),currency:"INR"}); }catch(e){} renderCO(); $("#co").classList.add("show"); $("#co").scrollTop = 0; document.body.style.overflow = "hidden"; }
 function closeCO(){ $("#co").classList.remove("show"); document.body.style.overflow = ""; }
 function coQty(i,d){ cart[i].qty += d; if(cart[i].qty<1) cart.splice(i,1); drawCart(); renderCO(); }
 function coDel(i){ cart.splice(i,1); drawCart(); renderCO(); }
@@ -849,6 +866,7 @@ function payNow(){
       notes: notes, theme: {color:"#111111"},
       handler: function(res){
         cart.length=0; drawCart(); closeCO();
+        try{ fbq("track","Purchase",{value:total,currency:"INR"}); }catch(e){}
         toast("Payment successful! Order ID: "+res.razorpay_payment_id);
         alert("Thank you "+name+"! Payment received.\nPayment ID: "+res.razorpay_payment_id+"\nWe will ship your order within 1-3 business days.");
       }
@@ -907,6 +925,8 @@ privacy:{t:"Privacy Policy", h:`
 <ul><li>To process, ship and support your order.</li>
 <li>To contact you about order updates, delivery and returns.</li>
 <li>To prevent fraud and meet legal obligations.</li></ul>
+<h3>Cookies and advertising</h3>
+<p>We use the Meta (Facebook) Pixel to measure visits and the effectiveness of our ads. It may collect browsing data such as pages viewed and items added to the bag. You can limit this through your browser or Facebook ad settings.</p>
 <h3>Payments</h3>
 <p>Payments are processed securely by <b>Razorpay</b>. We never see or store your card, UPI PIN or net-banking details. Razorpay's own privacy policy applies to the payment data it handles.</p>
 <h3>Sharing</h3>
