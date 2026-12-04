@@ -48,6 +48,9 @@
   .oi img,.oi .ph{width:56px;height:70px;object-fit:cover;border-radius:6px;background:#eee;flex:none}
   .oeta{background:#eaf6ec;color:#1b5e20;border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:8px}
   .oad{font-size:12.5px;color:#666;margin-top:8px;line-height:1.5}
+  .cpn{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff6e0;border:1px dashed #d9a100;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+  .cpn.on{background:#eaf6ec;border-color:#2e7d32}
+  .cpn button{background:#111;color:#fff;border:0;border-radius:6px;padding:7px 14px;font-weight:700;font-size:12px;cursor:pointer;flex:none}
   .pd-t{font-size:14.5px;line-height:1.65;color:#333;margin-bottom:12px}
   .pd-spec div{font-size:13.5px;line-height:1.6;padding:5px 0;border-bottom:1px solid #eee;color:#444}
   .pd-spec b{color:#111}
@@ -326,10 +329,10 @@ src="https://www.facebook.com/tr?id=1149148434427628&ev=PageView&noscript=1"
 
 <section class="hero">
   <div class="flame"></div>
-  <div class="hero-img"><img id="heroImg" alt="Black Friday jacket"></div>
+  <div class="hero-img"><img id="heroImg" alt="New Year Sale jacket"></div>
   <div class="hero-txt">
-    <h2>Black<br>Friday<br><em>Sale</em></h2>
-    <p>Buy 2 get 10% off. Buy 3 get 15% off. Limited-time winter drop.</p>
+    <h2>New<br>Year<br><em>Sale</em></h2>
+    <p>Buy 2 Get 1 FREE! Use code <b>KNOTRA95</b> in your bag. Limited-time offer.</p>
     <a href="#shop" class="hero-cta" onclick="event.preventDefault();document.getElementById(state.section==='all'?'home':'shop').scrollIntoView({behavior:'smooth'})">Explore Now</a>
   </div>
 </section>
@@ -418,6 +421,7 @@ src="https://www.facebook.com/tr?id=1149148434427628&ev=PageView&noscript=1"
   <div class="drawer-h"><span>Your Cart</span><button id="closeCart" aria-label="Close">×</button></div>
   <div class="items" id="items"></div>
   <div class="drawer-f">
+    <div id="cpnBox"></div>
     <div class="tot"><span>Subtotal</span><span id="sub">₹0</span></div>
     <button class="checkout" onclick="closeCart();openCO()">Checkout</button>
   </div>
@@ -668,7 +672,9 @@ function drawCart(){
     const t0 = p.imgs ? p.imgs[0] : p.img; const th = t0 ? `<img class="th" src="${t0}" style="object-fit:cover">` : `<div class="th" style="background:${COLORS[p.color]}"></div>`;
     return `<div class="ci">${th}<div><b>${p.name}</b><br><span style="color:var(--muted)">${p.color} · Size ${r.size} · Qty ${r.qty}</span><br>${inr(p.price*r.qty)}</div><button class="rm" onclick="rm(${i})">Remove</button></div>`;
   }).join("") : `<p style="padding:30px 0;color:var(--muted);text-align:center">Your cart is empty.</p>`;
-  const bd = bundle(total,n); $("#sub").textContent = inr(total-bd.off) + (bd.off?` (−${bd.rate*100}% bundle)`:"");
+  if(n>=2 && COUPON===null) COUPON=COUPON_CODE;
+  const bd = bundle(total,n); $("#sub").textContent = inr(total-bd.off) + (bd.off?` (${bd.free} FREE)`:"");
+  $("#cpnBox").innerHTML = cpnHTML();
 }
 const openCart = ()=>{$("#drawer").classList.add("show");$("#overlay").classList.add("show")};
 const closeCart = ()=>{$("#drawer").classList.remove("show");$("#overlay").classList.remove("show")};
@@ -817,6 +823,7 @@ function renderCO(){
     <div class="co-top"><button onclick="closeCO()">← Back</button><b>Your Bag</b></div>
     <div class="co-in">
       ${items}
+      <div id="cpnCO">${cpnHTML()}</div>
       <div class="co-mb">📦 7 Day Money Back Guarantee</div>
       <h4>Price Details</h4>
       <div class="co-box">
@@ -824,7 +831,7 @@ function renderCO(){
         <div class="co-det" id="coDet">
           <div><span>Total MRP</span><span>${inr(mrp)}</span></div>
           <div><span>Discount</span><span style="color:#2e7d32">− ${inr(save)}</span></div>
-          ${bd.off?`<div><span>Bundle offer (${bd.rate*100}% off)</span><span style="color:#2e7d32">− ${inr(bd.off)}</span></div>`:""}
+          ${bd.off?`<div><span>Buy 2 Get 1 FREE (${COUPON_CODE})</span><span style="color:#2e7d32">− ${inr(bd.off)}</span></div>`:""}
           <div><span>Shipping</span><span style="color:#2e7d32">FREE</span></div>
         </div>
         <div class="co-earn">Earn upto <b>${pts}</b> reward points post-delivery!</div>
@@ -849,14 +856,33 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeCO(); });
 
 /* ---------- banner ---------- */
 (function(){
-  const msgs = ["BLACK FRIDAY SALE IS LIVE 🔥","BUY 2 GET 10% OFF","BUY 3 GET 15% OFF"];
+  const msgs = ["NEW YEAR SALE IS LIVE 🎉","BUY 2 GET 1 FREE","USE CODE KNOTRA95"];
   const one = msgs.map(m=>`<span>${m}</span>`).join("");
   $("#tick").innerHTML = one.repeat(4);
   $("#heroImg").src = GALLERY3[1];
 })();
 
-/* bundle discount: 2 items = 10%, 3+ items = 15% */
-function bundle(total,qty){ const r = qty>=3?0.15:(qty>=2?0.10:0); return {rate:r, off:Math.round(total*r)}; }
+/* New Year Sale: Buy 2 Get 1 FREE with coupon KNOTRA95 (cheapest of every 3 items is free) */
+const COUPON_CODE = "KNOTRA95";
+let COUPON = null;
+function unitPrices(){ const a=[]; cart.forEach(r=>{ const p=PRODUCTS.find(x=>x.id===r.id); for(let i=0;i<r.qty;i++) a.push(p.price); }); return a.sort((x,y)=>y-x); }
+function bundle(total,qty){
+  if(COUPON!==COUPON_CODE || qty<3) return {rate:0, off:0, free:0};
+  const u=unitPrices(); let off=0; for(let i=2;i<u.length;i+=3) off+=u[i];
+  return {rate:0, off:off, free:Math.floor(u.length/3)};
+}
+function cpnHTML(){
+  const n = cart.reduce((a,b)=>a+b.qty,0);
+  if(!n) return "";
+  const on = COUPON===COUPON_CODE;
+  let msg, btn="";
+  if(on && n>=3){ const f=Math.floor(n/3); msg=`🎉 <b>${COUPON_CODE}</b> applied! ${f} item${f>1?"s":""} FREE`; }
+  else if(on){ const need=3-n; msg=`✅ <b>${COUPON_CODE}</b> applied. Add <b>${need}</b> more item${need>1?"s":""} and get 1 FREE!`; }
+  else { msg = n>=2 ? `🎁 Buy 2 Get 1 FREE with code <b>${COUPON_CODE}</b>` : `🎁 Add 2 items, get the 3rd FREE with <b>${COUPON_CODE}</b>`;
+         btn=`<button onclick="applyCoupon()">APPLY</button>`; }
+  return `<div class="cpn ${on?'on':''}"><span>${msg}</span>${btn}</div>`;
+}
+function applyCoupon(){ COUPON=COUPON_CODE; toast("Coupon "+COUPON_CODE+" applied"); drawCart(); if($("#co").classList.contains("show")) renderCO(); }
 
 /* ---------- sections (Jackets / Hoodies) ---------- */
 function setSection(s){
@@ -906,7 +932,7 @@ function payNow(){
   if(!/^[6-9]\d{9}$/.test(phone)) return toast("Enter a valid 10-digit mobile number"), $("#cf-phone").focus();
   if(addr.length<10) return toast("Please enter your full address"), $("#cf-addr").focus();
   if(!/^\d{6}$/.test(pin)) return toast("Enter a valid 6-digit pincode"), $("#cf-pin").focus();
-  const notes = {customer:name, phone:phone, address:addr.slice(0,250), pincode:pin};
+  const notes = {coupon:(bundle(0,cart.reduce((a,b)=>a+b.qty,0)).off?COUPON_CODE:"none"), customer:name, phone:phone, address:addr.slice(0,250), pincode:pin};
   cart.forEach((r,i)=>{ if(i<9){ const p=PRODUCTS.find(x=>x.id===r.id);
     notes["item"+(i+1)] = (p.brand?p.brand+" - ":"")+p.name+" | "+p.color+" | "+r.size+" | x"+r.qty+" | "+inr(p.price); } });
   loadRzp(function(ok){
@@ -1004,7 +1030,7 @@ terms:{t:"Terms & Conditions", h:`
 <li>Product colours may look slightly different on your screen than in person.</li>
 <li>We may change prices, offers or availability at any time. An order is confirmed only after successful payment.</li>
 <li>If a product is unavailable after you order, we will tell you and refund the full amount.</li></ul>
-<h3>Offers</h3><p>Bundle offers (such as 10% off on 2 items and 15% off on 3 or more items) are applied automatically in your bag and cannot be combined with other offers unless stated.</p>
+<h3>Offers</h3><p>New Year Sale: Buy 2 Get 1 FREE with coupon code KNOTRA95. When you buy 3 items, the lowest-priced item of every 3 is free. The coupon applies in your bag and cannot be combined with other offers unless stated. We may change or end the offer at any time.</p>
 <h3>Payments</h3><p>Payments are collected by Razorpay using UPI, cards, net banking and wallets. Your order is processed after payment succeeds.</p>
 <h3>Shipping, returns and refunds</h3><p>Please read our Shipping Policy and Refund &amp; Return Policy, which form part of these terms.</p>
 <h3>Liability</h3><p>To the extent permitted by law, our liability is limited to the amount you paid for the order.</p>
