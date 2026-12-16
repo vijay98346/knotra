@@ -895,7 +895,7 @@ function renderCO(){
         <input id="cf-pin" placeholder="Pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" value="${CUST.pin||""}" oninput="CUST.pin=this.value">
       </div>
       <button class="co-go" onclick="payNow()">Pay ${inr(total)}</button>
-      <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:12px">Secure payment via Razorpay (UPI, cards, netbanking, wallets).<br>By paying you agree to our <a href="#" onclick="showPol('terms');return false" style="text-decoration:underline">Terms</a>, <a href="#" onclick="showPol('refund');return false" style="text-decoration:underline">Refund Policy</a> &amp; <a href="#" onclick="showPol('privacy');return false" style="text-decoration:underline">Privacy Policy</a>.</p>
+      <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:12px">Secure payment via Cashfree (UPI, cards, netbanking, wallets).<br>By paying you agree to our <a href="#" onclick="showPol('terms');return false" style="text-decoration:underline">Terms</a>, <a href="#" onclick="showPol('refund');return false" style="text-decoration:underline">Refund Policy</a> &amp; <a href="#" onclick="showPol('privacy');return false" style="text-decoration:underline">Privacy Policy</a>.</p>
     </div>`;
 }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeCO(); });
@@ -956,53 +956,53 @@ function setSection(s){
   document.getElementById("shop").scrollIntoView({behavior:"smooth"});
 }
 
-/* ---------- payment (Razorpay) ---------- */
-const PAY_LINK = "https://razorpay.me/@vijay6981";   /* fallback if checkout cannot load */
-const RZP_KEY = "rzp_live_U71bnZnhSO6xf7";             /* LIVE key */
+/* ---------- payment (Cashfree) ---------- */
+const CF_API = "https://cashfree-pay.itsvijayz.workers.dev";
 const CUST = {};
 function cartTotal(){
   let t=0,q=0; cart.forEach(r=>{ const p=PRODUCTS.find(x=>x.id===r.id); t+=p.price*r.qty; q+=r.qty; });
   return t - bundle(t,q).off;
 }
-function loadRzp(cb){
-  if(window.Razorpay) return cb(true);
-  const sc=document.createElement("script"); sc.src="https://checkout.razorpay.com/v1/checkout.js";
-  sc.onload=()=>cb(!!window.Razorpay); sc.onerror=()=>cb(false); document.head.appendChild(sc);
+function loadCF(cb){
+  if(window.Cashfree) return cb(true);
+  const sc=document.createElement("script"); sc.src="https://sdk.cashfree.com/js/v3/cashfree.js";
+  sc.onload=()=>cb(!!window.Cashfree); sc.onerror=()=>cb(false); document.head.appendChild(sc);
 }
+let PAYING=false;
 function payNow(){
   const total = cartTotal();
-  if(!cart.length) return;
+  if(!cart.length || PAYING) return;
   if(!USER){ closeCO(); return openLogin(openCO); }
   const name=(CUST.name||"").trim(), phone=(CUST.phone||"").trim(), addr=(CUST.addr||"").trim(), pin=(CUST.pin||"").trim();
   if(name.length<2) return toast("Please enter your name"), $("#cf-name").focus();
   if(!/^[6-9]\d{9}$/.test(phone)) return toast("Enter a valid 10-digit mobile number"), $("#cf-phone").focus();
   if(addr.length<10) return toast("Please enter your full address"), $("#cf-addr").focus();
   if(!/^\d{6}$/.test(pin)) return toast("Enter a valid 6-digit pincode"), $("#cf-pin").focus();
-  const notes = {coupon:(bundle(0,cart.reduce((a,b)=>a+b.qty,0)).off?COUPON_CODE:"none"), customer:name, phone:phone, address:addr.slice(0,250), pincode:pin};
-  cart.forEach((r,i)=>{ if(i<9){ const p=PRODUCTS.find(x=>x.id===r.id);
-    notes["item"+(i+1)] = (p.brand?p.brand+" - ":"")+p.name+" | "+p.color+" | "+r.size+" | x"+r.qty+" | "+inr(p.price); } });
-  loadRzp(function(ok){
-    if(!ok){
-      try{ navigator.clipboard.writeText(String(total)).catch(function(){}); }catch(e){}
-      toast("Opening Razorpay - please pay "+inr(total));
-      window.open(PAY_LINK,"_blank","noopener"); return;
-    }
-    const rz = new Razorpay({
-      key: RZP_KEY, amount: total*100, currency: "INR", name: "knötra",
-      description: "Order of "+cart.reduce((a,b)=>a+b.qty,0)+" item(s)",
-      prefill: {name:name, contact:phone, email:(CUST.email||"").trim()},
-      notes: notes, theme: {color:"#111111"},
-      handler: function(res){
-        saveOrder(res.razorpay_payment_id,total,addr,pin);
-        try{ pixelUser(); fbq("track","Purchase",{content_ids:cart.map(i=>String(i.id)),content_type:"product",value:total,currency:"INR"}); }catch(e){}
-        cart.length=0; drawCart(); closeCO();
-        toast("Payment successful! Order ID: "+res.razorpay_payment_id);
-        alert("Thank you "+name+"! Payment received.\nPayment ID: "+res.razorpay_payment_id+"\nExpected delivery within 5 days.");
-        showProfile();
-      }
-    });
-    rz.on("payment.failed", function(){ toast("Payment failed - please try again"); });
-    rz.open();
+  const email=(CUST.email||"").trim();
+  const itemsSnap = cart.map(i=>String(i.id));
+  PAYING=true; toast("Opening secure payment...");
+  const fail=(m)=>{ PAYING=false; toast(m||"Payment failed - please try again"); };
+  loadCF(function(ok){
+    if(!ok) return fail("Could not load payment. Check your internet and try again.");
+    fetch(CF_API+"/create-order",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({amount:total,name:name,phone:phone,email:email,site:"knotra.in"})})
+    .then(r=>r.json()).then(function(o){
+      if(!o || !o.payment_session_id) throw new Error("order");
+      const cf = Cashfree({mode:"production"});
+      return cf.checkout({paymentSessionId:o.payment_session_id, redirectTarget:"_modal"}).then(function(){
+        return fetch(CF_API+"/verify-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:o.order_id})})
+          .then(r=>r.json()).then(function(v){
+            if(!v || v.status!=="PAID") return fail("Payment not completed. If money was deducted, it will be refunded automatically.");
+            PAYING=false;
+            saveOrder(o.order_id,total,addr,pin);
+            try{ pixelUser(); fbq("track","Purchase",{content_ids:itemsSnap,content_type:"product",value:total,currency:"INR"}); }catch(e){}
+            cart.length=0; drawCart(); closeCO();
+            toast("Payment successful! Order ID: "+o.order_id);
+            alert("Thank you "+name+"! Payment received.\nOrder ID: "+o.order_id+"\nExpected delivery within 5 days.");
+            showProfile();
+          });
+      });
+    }).catch(function(){ fail("Payment could not start. Please try again."); });
   });
 }
 
@@ -1058,7 +1058,7 @@ privacy:{t:"Privacy Policy", h:`
 <h3>Cookies and advertising</h3>
 <p>We use the Meta (Facebook) Pixel to measure visits and the effectiveness of our ads. It may collect browsing data such as pages viewed and items added to the bag. You can limit this through your browser or Facebook ad settings.</p>
 <h3>Payments</h3>
-<p>Payments are processed securely by <b>Razorpay</b>. We never see or store your card, UPI PIN or net-banking details. Razorpay's own privacy policy applies to the payment data it handles.</p>
+<p>Payments are processed securely by <b>Cashfree Payments</b>. We never see or store your card, UPI PIN or net-banking details. Cashfree's own privacy policy applies to the payment data it handles.</p>
 <h3>Sharing</h3>
 <p>We do not sell your data. We share only what is needed to fulfil your order with our sourcing partners, courier companies and payment provider.</p>
 <h3>Storage and security</h3>
@@ -1077,7 +1077,7 @@ terms:{t:"Terms & Conditions", h:`
 <li>We may change prices, offers or availability at any time. An order is confirmed only after successful payment.</li>
 <li>If a product is unavailable after you order, we will tell you and refund the full amount.</li></ul>
 <h3>Offers</h3><p>New Year Sale: Buy 2 Get 1 FREE with coupon code KNOTRA95. When you buy 3 items, the lowest-priced item of every 3 is free. The coupon applies in your bag and cannot be combined with other offers unless stated. We may change or end the offer at any time.</p>
-<h3>Payments</h3><p>Payments are collected by Razorpay using UPI, cards, net banking and wallets. Your order is processed after payment succeeds.</p>
+<h3>Payments</h3><p>Payments are collected by Cashfree Payments using UPI, cards, net banking and wallets. Your order is processed after payment succeeds.</p>
 <h3>Shipping, returns and refunds</h3><p>Please read our Shipping Policy and Refund &amp; Return Policy, which form part of these terms.</p>
 <h3>Liability</h3><p>To the extent permitted by law, our liability is limited to the amount you paid for the order.</p>
 <h3>Governing law</h3><p>These terms are governed by the laws of India. Courts in Jaipur, Rajasthan have jurisdiction over any dispute.</p>
