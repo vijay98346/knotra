@@ -985,7 +985,8 @@ function payNow(){
   loadCF(function(ok){
     if(!ok) return fail("Could not load payment. Check your internet and try again.");
     fetch(CF_API+"/create-order",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({amount:total,name:name,phone:phone,email:email,site:"knotra.in"})})
+      body:JSON.stringify({amount:total,name:name,phone:phone,email:email,site:"knotra.in",address:addr,pincode:pin,
+        items:cart.map(function(r){const p=PRODUCTS.find(x=>x.id===r.id);return p.name+" | "+p.color+" | "+r.size+" | x"+r.qty+" | "+inr(p.price);})})})
     .then(r=>r.json()).then(function(o){
       if(!o || !o.payment_session_id) throw new Error("order");
       const cf = Cashfree({mode:"production"});
