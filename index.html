@@ -5,6 +5,9 @@
   .cadd{display:block;width:100%;padding:13px 10px;background:#a90c0c;color:#fff;border:0;border-radius:4px;font-size:13.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
   .cadd.ok{background:#2e7d32}
   @media(max-width:520px){.csz{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.csz button{min-width:0;width:100%;height:30px;padding:0;font-size:11.5px}.cadd{padding:12px 6px;font-size:12.5px}}
+  .banner{background:#d9dadf;line-height:0}
+  .banner a{display:block}
+  .banner img{display:block;width:100%;height:auto}
 </style></head><body>
 <!DOCTYPE html>
 <html lang="en">
@@ -350,15 +353,7 @@ src="https://www.facebook.com/tr?id=1149148434427628&ev=PageView&noscript=1"
   </div>
 </header>
 
-<section class="hero">
-  <div class="flame"></div>
-  <div class="hero-img"><img id="heroImg" alt="New Year Sale jacket"></div>
-  <div class="hero-txt">
-    <h2>New<br>Year<br><em>Sale</em></h2>
-    <p>Buy 2 Get 1 FREE! Use code <b>KNOTRA95</b> in your bag. Limited-time offer.</p>
-    <a href="#shop" class="hero-cta" onclick="event.preventDefault();document.getElementById(state.section==='all'?'home':'shop').scrollIntoView({behavior:'smooth'})">Explore Now</a>
-  </div>
-</section>
+<section class="banner"><a href="#shop" onclick="event.preventDefault();document.getElementById(state.section==='all'?'home':'shop').scrollIntoView({behavior:'smooth'})"><img src="images/banner.jpg" alt="New Year Sale - Buy 2 Get 1 FREE, use code KNOTRA95" width="1988" height="791"></a></section>
 
 <div class="wrap" id="home"></div>
 
@@ -933,7 +928,6 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeCO(); });
   const msgs = ["NEW YEAR SALE IS LIVE 🎉","BUY 2 GET 1 FREE","USE CODE KNOTRA95"];
   const one = msgs.map(m=>`<span>${m}</span>`).join("");
   $("#tick").innerHTML = one.repeat(4);
-  $("#heroImg").src = GALLERY3[1];
 })();
 
 /* New Year Sale: Buy 2 Get 1 FREE with coupon KNOTRA95 (cheapest of every 3 items is free) */
